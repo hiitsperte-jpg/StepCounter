@@ -1,0 +1,50 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Package source zip
+        run: git archive --format=zip --output "${GITHUB_REPOSITORY#*/}-src.zip" HEAD
+
+      - name: Release
+        if: contains(github.event.head_commit.message, '[release]')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.5
+          name: Step Counter v1.5
+          body: |
+            Step Counter: real pedometer steps written into Health Connect.
+
+            - Counts real steps from the phone's step counter sensor, reboot-safe
+            - Auto-syncs into Health Connect every minute while open + on app close
+            - Manual log for steps walked without the phone
+            - Health Connect state card with diagnostics
+            - Built-in crash log
+            - Material 3 dark theme, splash screen
+
+            Needs Health Connect installed + ACTIVITY_RECOGNITION. Never invents steps. Debug-signed build.
+          files: |
+            app/build/outputs/apk/debug/*.apk
+            *-src.zip
